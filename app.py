@@ -2,21 +2,23 @@ import os
 import joblib
 import pandas as pd
 import streamlit as st
-
+from tensorflow import keras
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "loan_model.joblib")
+NN_MODEL_PATH = os.path.join(os.path.dirname(__file__), "nn_model.h5")
 
 st.set_page_config(page_title="Loan Approval Predictor", page_icon="💳", layout="centered")
 
 
 @st.cache_resource
-def load_model():
-    return joblib.load(MODEL_PATH)
+def load_models():
+    artifact = joblib.load(MODEL_PATH)
+    nn_model = keras.models.load_model(NN_MODEL_PATH)
+    return artifact, nn_model
 
 
-artifact = load_model()
+artifact, model = load_models()
 preprocessor = artifact["preprocessor"]
-model = artifact["model"]
 meta_model = artifact.get("meta_model")
 feature_columns = artifact["feature_columns"]
 
@@ -70,6 +72,15 @@ if submitted:
     }
 
     input_frame = pd.DataFrame([input_data])
+    
+    # Add derived features (same as in training)
+    input_frame["Total Income"] = input_frame["Applicant Income($)"] + input_frame["Coapplicant Income($)"]
+    input_frame["Income_to_Loan"] = input_frame["Applicant Income($)"] / (input_frame["Loan Amount($000)"] + 1e-6)
+    input_frame["Credit_Score_Weighted"] = input_frame["Credit Score"] * input_frame["Credit History"]
+    input_frame["Property_Score"] = input_frame["Credit Score"] + (input_frame["Credit History"] * 100)
+    input_frame["Loan_Stress"] = input_frame["Loan Amount($000)"] / (input_frame["Applicant Income($)"] + 1e-6)
+    input_frame["Income_Quality"] = input_frame["Applicant Income($)"] / (input_frame["Credit Score"] + 1e-6)
+    
     input_frame = input_frame.reindex(columns=feature_columns)
 
     transformed = preprocessor.transform(input_frame)

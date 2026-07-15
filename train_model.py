@@ -15,6 +15,7 @@ from tensorflow.keras import layers
 
 DATA_PATH = Path(__file__).resolve().parent / "loan.csv"
 MODEL_PATH = Path(__file__).resolve().parent / "loan_model.joblib"
+NN_MODEL_PATH = Path(__file__).resolve().parent / "nn_model.h5"
 REPORT_PATH = Path(__file__).resolve().parent / "classification_report.txt"
 
 
@@ -80,9 +81,12 @@ def main():
         handle.write(f"Accuracy: {accuracy:.4f}\n\n")
         handle.write(report)
 
+    # Save TensorFlow model separately (cloud-friendly format)
+    nn.save(str(NN_MODEL_PATH))
+
+    # Save preprocessor and meta_model with joblib (without the NN model)
     artifact = {
         "preprocessor": preprocessor,
-        "model": nn,
         "meta_model": gb,
         "feature_columns": X.columns.tolist(),
     }
