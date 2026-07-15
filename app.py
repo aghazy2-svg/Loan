@@ -2,7 +2,6 @@ import os
 import joblib
 import pandas as pd
 import streamlit as st
-from tensorflow import keras
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "loan_model.joblib")
 NN_MODEL_PATH = os.path.join(os.path.dirname(__file__), "nn_model.h5")
@@ -12,6 +11,7 @@ st.set_page_config(page_title="Loan Approval Predictor", page_icon="💳", layou
 
 @st.cache_resource
 def load_models():
+    from tensorflow import keras
     artifact = joblib.load(MODEL_PATH)
     nn_model = keras.models.load_model(NN_MODEL_PATH)
     return artifact, nn_model
