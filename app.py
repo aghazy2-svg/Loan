@@ -4,20 +4,17 @@ import pandas as pd
 import streamlit as st
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "loan_model.joblib")
-NN_MODEL_PATH = os.path.join(os.path.dirname(__file__), "nn_model.h5")
 
 st.set_page_config(page_title="Loan Approval Predictor", page_icon="💳", layout="centered")
 
 
 @st.cache_resource
-def load_models():
-    from tensorflow import keras
+def load_model():
     artifact = joblib.load(MODEL_PATH)
-    nn_model = keras.models.load_model(NN_MODEL_PATH)
-    return artifact, nn_model
+    return artifact
 
 
-artifact, model = load_models()
+artifact = load_model()
 preprocessor = artifact["preprocessor"]
 meta_model = artifact.get("meta_model")
 feature_columns = artifact["feature_columns"]
@@ -84,12 +81,13 @@ if submitted:
     input_frame = input_frame.reindex(columns=feature_columns)
 
     transformed = preprocessor.transform(input_frame)
-    nn_prob = float(model.predict(transformed, verbose=0)[0][0])
+    
+    # Use GradientBoosting model for prediction
     if meta_model is not None:
-        gb_prob = float(meta_model.predict_proba(transformed)[0][1])
-        probability = 0.6 * nn_prob + 0.4 * gb_prob
+        probability = float(meta_model.predict_proba(transformed)[0][1])
     else:
-        probability = nn_prob
+        probability = 0.5
+    
     prediction = int(probability >= 0.5)
 
     if prediction == 1:
